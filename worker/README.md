@@ -22,7 +22,7 @@ Si Solare fournit automatiquement une variable `PORT`, la laisser telle quelle. 
 - `SUPABASE_ANON_KEY` : clé publishable/anon Supabase.
 - `DATA_DIR` : dossier persistant des sessions (ex. `/home/container/data/sessions`, selon les chemins autorisés par Solare).
 - `ALLOWED_ORIGIN` : `https://empereur-crimson-bot.vercel.app`.
-- `LOG_LEVEL` : `warn`.\n- `MAX_SESSIONS` : capacité simultanée (défaut 100, à ajuster selon les ressources).\n- `START_COOLDOWN_MS` : délai anti-relance (défaut 30000 ms).
+- `LOG_LEVEL` : `warn`.\n- `MAX_SESSIONS` : capacité simultanée (défaut 10, à ajuster selon les ressources).\n- `START_COOLDOWN_MS` : délai anti-relance (défaut 30000 ms).
 
 Ne pas publier les valeurs des variables ni les fichiers de session. Ne jamais envoyer un QR code WhatsApp dans un chat.
 
