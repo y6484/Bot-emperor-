@@ -1,38 +1,47 @@
-# EMPEREUR CRIMSON — plateforme multi-utilisateurs
+# EMPEREUR CRIMSON — Baileys multi-utilisateur
 
-Console web et webhook pour **WhatsApp Business Platform (Cloud API) officielle de Meta**. Cette version ne connecte pas les comptes WhatsApp personnels et ne collecte aucun code SMS ou code d'appairage.
+Plateforme publique avec tableau de bord web et service Node.js permanent utilisant **Baileys** pour connecter les comptes WhatsApp via QR code.
 
 ## Architecture
-- Frontend statique responsive noir/crimson.
-- Supabase Auth pour les comptes.
-- PostgreSQL + RLS pour isoler les numéros par propriétaire.
-- Vercel Functions : configuration publique, connexion protégée, webhook Meta.
-- Jetons d'accès Meta chiffrés AES-256-GCM avant stockage.
-- Commandes initiales : `!menu`, `!help`, `!ping`, `!info`.
+- Frontend statique français, thème noir/crimson, hébergé sur Vercel.
+- Supabase Auth pour les comptes utilisateurs.
+- Service Node.js permanent dans `worker/server.js` pour maintenir les connexions WhatsApp.
+- Une session Baileys isolée par UUID utilisateur, stockée dans un dossier persistant.
+- QR code affiché dans le tableau de bord et état de connexion actualisé automatiquement.
+- Commandes initiales en conversation individuelle : `!menu`, `!help`, `!aide`, `!ping`, `!info`.
 
-## Déploiement
-1. Importer ce dépôt GitHub dans Vercel (Node.js 22.x).
-2. Créer/restaurer le projet Supabase puis exécuter `supabase/schema.sql` dans SQL Editor.
-3. Définir les variables Vercel ci-dessous (Production, Preview si nécessaire).
-4. Redéployer après ajout des variables.
-5. Dans Meta for Developers, configurer le webhook vers `https://TON-DOMAINE/api/webhook`, abonnement au champ `messages`, et le même `WHATSAPP_VERIFY_TOKEN`.
-
-## Variables Vercel
+## Déploiement du tableau de bord (Vercel)
+Variables Vercel :
 - `SUPABASE_URL`
-- `SUPABASE_ANON_KEY` (clé publishable/anon, publique côté client)
-- `SUPABASE_SERVICE_ROLE_KEY` (secret serveur uniquement)
-- `MASTER_ENCRYPTION_KEY` (64 caractères hexadécimaux générés aléatoirement)
-- `WHATSAPP_VERIFY_TOKEN` (secret aléatoire partagé avec Meta)
-- `META_APP_SECRET`
-- `GRAPH_API_VERSION` (facultatif, par défaut v23.0)
+- `SUPABASE_ANON_KEY`
+- `BAILEYS_SERVICE_URL` : URL publique du service Node.js permanent, sans slash final.
 
-**Ne jamais mettre les clés secrètes dans GitHub ou dans le navigateur.** Ne partage pas ces valeurs dans le chat.
+Puis redéployer le projet.
 
-## Connexion d'un numéro
-Dans le tableau de bord, chaque propriétaire saisit le Phone Number ID, le WhatsApp Business Account ID et son jeton Meta autorisé. Le jeton est chiffré dans l'API avant enregistrement. Le webhook commun reçoit les événements Meta, identifie le numéro destinataire et répond en utilisant son jeton propre.
+## Déploiement du service Baileys
+Le service ne doit **pas** être déployé comme fonction serverless. Utiliser un hébergeur Node.js permanent ou Docker avec disque persistant.
 
-## État actuel / limites
-Le dépôt contient le socle technique V1. Les paiements, l'onboarding Meta Embedded Signup, les commandes avancées, la facturation et la supervision complète ne sont pas activés. Les plans affichés sont des propositions sans encaissement. La disponibilité dépend de l'approbation et de la configuration du compte Meta, des modèles de messages et des limites WhatsApp applicables.
+Le dépôt contient un `Dockerfile` à la racine. Construire depuis la racine du dépôt et monter un volume persistant sur `/data`.
+
+Variables du service :
+- `PORT` : port fourni par l'hébergeur (souvent automatique).
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `DATA_DIR=/data/sessions`
+- `ALLOWED_ORIGIN=https://empereur-crimson-bot.vercel.app`
+
+Le service vérifie chaque jeton Supabase auprès de Supabase Auth. Les sessions sont rangées par UUID utilisateur et ne sont jamais renvoyées au navigateur. Garder le volume privé et sauvegardé.
+
+## Routes du service
+- `GET /health`
+- `POST /api/whatsapp/start` (Bearer Supabase access token)
+- `GET /api/whatsapp/status`
+- `POST /api/whatsapp/logout`
+
+## Sécurité et limites
+Baileys est une bibliothèque non officielle qui utilise le protocole WhatsApp Web. WhatsApp peut déconnecter ou restreindre les comptes. Utiliser uniquement son propre compte, ne jamais partager son QR code et respecter les conditions applicables. Pas d'envoi en masse ni de messages non sollicités. Les groupes sont ignorés dans cette V1.
+
+Les paiements, quotas facturés, rôles administrateur avancés et monitoring complet ne sont pas encore activés.
 
 ## Tests
-`npm test` vérifie la syntaxe des fonctions. Tester ensuite l'inscription, l'isolation RLS et les webhooks avec un numéro de test Meta avant toute mise en production.
+`npm test` vérifie la syntaxe des points d'entrée. Tester d'abord avec un compte secondaire et vérifier la persistance du volume avant l'ouverture publique.
