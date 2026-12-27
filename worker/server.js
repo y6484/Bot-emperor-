@@ -84,7 +84,7 @@ function activeCount() {
 
 async function startSession(userId) {
   const state = getState(userId);
-  if (state.starting || ["connected", "qr", "connecting", "reconnecting"].includes(state.status)) return state;
+  if (state.starting || ["connected", "qr", "connecting"].includes(state.status)) return state;
   if (activeCount() >= MAX_SESSIONS) throw new Error("La capacité maximale de connexions est atteinte. Réessaie plus tard.");
 
   state.starting = true;
